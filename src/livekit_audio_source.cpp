@@ -50,7 +50,16 @@ void LiveKitAudioSource::capture_frame(const PackedFloat32Array &data, int sampl
     }
 
     livekit::AudioFrame frame(std::move(pcm_data), sample_rate, num_channels, samples_per_channel);
-    source_->captureFrame(frame);
+    // captureFrame throws std::runtime_error on FFI errors and bounded-wait
+    // timeouts; an escaping exception would abort the process (this runs every
+    // frame while the mic is live).
+    try {
+        source_->captureFrame(frame);
+    } catch (const std::exception &e) {
+        UtilityFunctions::push_warning("LiveKitAudioSource::capture_frame: ", String(e.what()));
+    } catch (...) {
+        UtilityFunctions::push_warning("LiveKitAudioSource::capture_frame: unknown error");
+    }
 }
 
 void LiveKitAudioSource::clear_queue() {

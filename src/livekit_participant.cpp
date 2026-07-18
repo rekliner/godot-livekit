@@ -2,6 +2,7 @@
 #include "livekit_track.h"
 #include "livekit_track_publication.h"
 
+#include <godot_cpp/classes/global_constants.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include <livekit/rpc_error.h>
@@ -146,10 +147,10 @@ void LiveKitLocalParticipant::bind_local_participant(livekit::LocalParticipant *
     local_participant_ = p;
 }
 
-void LiveKitLocalParticipant::publish_data(const PackedByteArray &data, bool reliable, const PackedStringArray &destination_identities, const String &topic) {
+int LiveKitLocalParticipant::publish_data(const PackedByteArray &data, bool reliable, const PackedStringArray &destination_identities, const String &topic) {
     if (!local_participant_) {
         UtilityFunctions::push_error("LiveKitLocalParticipant::publish_data: not bound");
-        return;
+        return ERR_UNCONFIGURED;
     }
 
     std::vector<uint8_t> payload(data.ptr(), data.ptr() + data.size());
@@ -159,7 +160,21 @@ void LiveKitLocalParticipant::publish_data(const PackedByteArray &data, bool rel
     }
     std::string topic_str = topic.utf8().get_data();
 
-    local_participant_->publishData(payload, reliable, identities, topic_str);
+    // The SDK resolves this call through a future whose failure is rethrown
+    // here ("engine: connection error: engine is closed" when a send races a
+    // disconnect). An exception escaping a bound method crosses the
+    // GDExtension boundary and aborts the whole process, so no SDK call in
+    // this file may run outside a try/catch.
+    try {
+        local_participant_->publishData(payload, reliable, identities, topic_str);
+    } catch (const std::exception &e) {
+        UtilityFunctions::push_warning("LiveKitLocalParticipant::publish_data: ", String(e.what()));
+        return FAILED;
+    } catch (...) {
+        UtilityFunctions::push_warning("LiveKitLocalParticipant::publish_data: unknown error");
+        return FAILED;
+    }
+    return OK;
 }
 
 void LiveKitLocalParticipant::set_metadata(const String &metadata) {
@@ -167,7 +182,13 @@ void LiveKitLocalParticipant::set_metadata(const String &metadata) {
         UtilityFunctions::push_error("LiveKitLocalParticipant::set_metadata: not bound");
         return;
     }
-    local_participant_->setMetadata(std::string(metadata.utf8().get_data()));
+    try {
+        local_participant_->setMetadata(std::string(metadata.utf8().get_data()));
+    } catch (const std::exception &e) {
+        UtilityFunctions::push_warning("LiveKitLocalParticipant::set_metadata: ", String(e.what()));
+    } catch (...) {
+        UtilityFunctions::push_warning("LiveKitLocalParticipant::set_metadata: unknown error");
+    }
 }
 
 void LiveKitLocalParticipant::set_name(const String &name) {
@@ -175,7 +196,13 @@ void LiveKitLocalParticipant::set_name(const String &name) {
         UtilityFunctions::push_error("LiveKitLocalParticipant::set_name: not bound");
         return;
     }
-    local_participant_->setName(std::string(name.utf8().get_data()));
+    try {
+        local_participant_->setName(std::string(name.utf8().get_data()));
+    } catch (const std::exception &e) {
+        UtilityFunctions::push_warning("LiveKitLocalParticipant::set_name: ", String(e.what()));
+    } catch (...) {
+        UtilityFunctions::push_warning("LiveKitLocalParticipant::set_name: unknown error");
+    }
 }
 
 void LiveKitLocalParticipant::set_attributes(const Dictionary &attributes) {
@@ -191,7 +218,13 @@ void LiveKitLocalParticipant::set_attributes(const Dictionary &attributes) {
         String value = attributes[key];
         attrs[std::string(key.utf8().get_data())] = std::string(value.utf8().get_data());
     }
-    local_participant_->setAttributes(attrs);
+    try {
+        local_participant_->setAttributes(attrs);
+    } catch (const std::exception &e) {
+        UtilityFunctions::push_warning("LiveKitLocalParticipant::set_attributes: ", String(e.what()));
+    } catch (...) {
+        UtilityFunctions::push_warning("LiveKitLocalParticipant::set_attributes: unknown error");
+    }
 }
 
 Dictionary LiveKitLocalParticipant::get_track_publications() const {
@@ -238,7 +271,16 @@ Ref<LiveKitLocalTrackPublication> LiveKitLocalParticipant::publish_track(const R
     }
     // video_codec is a VideoCodec enum in the SDK - not easily set from string
 
-    auto native_pub = local_participant_->publishTrack(native_track, pub_options);
+    std::shared_ptr<livekit::LocalTrackPublication> native_pub;
+    try {
+        native_pub = local_participant_->publishTrack(native_track, pub_options);
+    } catch (const std::exception &e) {
+        UtilityFunctions::push_warning("LiveKitLocalParticipant::publish_track: ", String(e.what()));
+        return Ref<LiveKitLocalTrackPublication>();
+    } catch (...) {
+        UtilityFunctions::push_warning("LiveKitLocalParticipant::publish_track: unknown error");
+        return Ref<LiveKitLocalTrackPublication>();
+    }
     if (!native_pub) {
         UtilityFunctions::push_error("LiveKitLocalParticipant::publish_track: publish failed");
         return Ref<LiveKitLocalTrackPublication>();
@@ -255,7 +297,13 @@ void LiveKitLocalParticipant::unpublish_track(const String &track_sid) {
         UtilityFunctions::push_error("LiveKitLocalParticipant::unpublish_track: not bound");
         return;
     }
-    local_participant_->unpublishTrack(std::string(track_sid.utf8().get_data()));
+    try {
+        local_participant_->unpublishTrack(std::string(track_sid.utf8().get_data()));
+    } catch (const std::exception &e) {
+        UtilityFunctions::push_warning("LiveKitLocalParticipant::unpublish_track: ", String(e.what()));
+    } catch (...) {
+        UtilityFunctions::push_warning("LiveKitLocalParticipant::unpublish_track: unknown error");
+    }
 }
 
 // RPC

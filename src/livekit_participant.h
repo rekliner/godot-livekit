@@ -69,7 +69,7 @@ public:
     void bind_local_participant(livekit::LocalParticipant *p);
     livekit::LocalParticipant *get_native_local_participant() const { return local_participant_; }
 
-    void publish_data(const PackedByteArray &data, bool reliable, const PackedStringArray &destination_identities, const String &topic);
+    int publish_data(const PackedByteArray &data, bool reliable, const PackedStringArray &destination_identities, const String &topic);
     void set_metadata(const String &metadata);
     void set_name(const String &name);
     void set_attributes(const Dictionary &attributes);

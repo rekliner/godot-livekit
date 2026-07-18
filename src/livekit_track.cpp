@@ -410,7 +410,16 @@ void LiveKitLocalAudioTrack::mute() {
     if (track_) {
         auto local = std::dynamic_pointer_cast<livekit::LocalAudioTrack>(track_);
         if (local) {
-            local->mute();
+            // SDK errors ("engine is closed" when racing a disconnect) rethrow
+            // here; an escaping exception would abort the process, so every
+            // SDK call in this file stays inside a try/catch.
+            try {
+                local->mute();
+            } catch (const std::exception &e) {
+                UtilityFunctions::push_warning("LiveKitLocalAudioTrack::mute: ", String(e.what()));
+            } catch (...) {
+                UtilityFunctions::push_warning("LiveKitLocalAudioTrack::mute: unknown error");
+            }
         }
     }
 }
@@ -419,7 +428,13 @@ void LiveKitLocalAudioTrack::unmute() {
     if (track_) {
         auto local = std::dynamic_pointer_cast<livekit::LocalAudioTrack>(track_);
         if (local) {
-            local->unmute();
+            try {
+                local->unmute();
+            } catch (const std::exception &e) {
+                UtilityFunctions::push_warning("LiveKitLocalAudioTrack::unmute: ", String(e.what()));
+            } catch (...) {
+                UtilityFunctions::push_warning("LiveKitLocalAudioTrack::unmute: unknown error");
+            }
         }
     }
 }
@@ -468,7 +483,13 @@ void LiveKitLocalVideoTrack::mute() {
     if (track_) {
         auto local = std::dynamic_pointer_cast<livekit::LocalVideoTrack>(track_);
         if (local) {
-            local->mute();
+            try {
+                local->mute();
+            } catch (const std::exception &e) {
+                UtilityFunctions::push_warning("LiveKitLocalVideoTrack::mute: ", String(e.what()));
+            } catch (...) {
+                UtilityFunctions::push_warning("LiveKitLocalVideoTrack::mute: unknown error");
+            }
         }
     }
 }
@@ -477,7 +498,13 @@ void LiveKitLocalVideoTrack::unmute() {
     if (track_) {
         auto local = std::dynamic_pointer_cast<livekit::LocalVideoTrack>(track_);
         if (local) {
-            local->unmute();
+            try {
+                local->unmute();
+            } catch (const std::exception &e) {
+                UtilityFunctions::push_warning("LiveKitLocalVideoTrack::unmute: ", String(e.what()));
+            } catch (...) {
+                UtilityFunctions::push_warning("LiveKitLocalVideoTrack::unmute: unknown error");
+            }
         }
     }
 }
